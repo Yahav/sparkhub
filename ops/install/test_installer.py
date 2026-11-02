@@ -437,7 +437,7 @@ def fake_stack(monkeypatch, calls, wait_hub=None, prepared=True):
         return real_run(cmd, **kw)
     monkeypatch.setattr(I, "run", run)
     monkeypatch.setattr(I, "active_requests", lambda ctx: 0)
-    monkeypatch.setattr(I, "do_render", lambda ctx: calls.append(["render"]))
+    monkeypatch.setattr(I, "do_render", lambda ctx, apply=True: calls.append(["render", apply]) or [])
     monkeypatch.setattr(I, "compose_images", lambda ctx: [])
     monkeypatch.setattr(I, "run_steps", lambda ctx, only=None: prepared)
     monkeypatch.setattr(I, "chk_data", lambda ctx: (True, ""))
@@ -469,6 +469,19 @@ def test_update_backs_up_before_a_migration_and_refuses_a_newer_database(monkeyp
     with pytest.raises(I.Abort, match="newer than this checkout's hub knows"):
         I.update(ctx)
     assert calls == []
+
+
+def test_update_restarts_nothing_before_the_new_hub_image_is_built(monkeypatch, tmp_path):
+    """Rendering must not recreate the hub: that would start the outgoing release's image, which migrates the
+    database to its own schema (a 1.0.1 -> 1.0.0 downgrade then crash-looped on a v10 database)."""
+    clone = release_repo(tmp_path, at="v1.2.0")
+    monkeypatch.setattr(I, "ROOT", clone)
+    calls = []
+    fake_stack(monkeypatch, calls)
+    I.update(I.Ctx(dict(BASE)))
+    assert calls[0] == ["render", False]
+    up = ["docker", "compose", "up", "-d", "--remove-orphans"]
+    assert calls.count(up) == 1 and calls.index(["docker", "compose", "build", "hub"]) < calls.index(up)
 
 
 def _upgrade_then_fail(monkeypatch, tmp_path, *, hub_starts_then_dies):
@@ -523,5 +536,5 @@ def test_update_refuses_during_a_benchmark(monkeypatch):
 
 def test_version_matches_the_changelog():
     text = (I.ROOT / "CHANGELOG.md").read_text()
-    top = next(line for line in text.splitlines() if line.startswith("## "))
+    top = next(line for line in text.splitlines() if line.startswith("## ") and line != "## Unreleased")
     assert I.vtuple(I.version()) and top.split()[1] == I.version(), "bump VERSION and CHANGELOG.md together"

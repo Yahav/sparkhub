@@ -193,6 +193,29 @@ The dashboard's **Switch** page also shows whether each mode can be loaded. Befo
 the mode is installed, its image exists and its weights are complete. If not, the switch is refused with the reason,
 and the running model is never stopped.
 
+### Switching models and shutting down
+
+SparkHub is an always-on service: one model (Fast, Quality or Custom) is always loaded for clients, and there is no
+"stop the model" step. You switch instead, on the dashboard's **Switch** page or through the API with a key that has
+the `switch` scope:
+
+```bash
+curl -X POST https://<host>/api/v1/mode -H "Authorization: Bearer <key>" \
+     -H "Content-Type: application/json" -d '{"mode": "quality"}'
+```
+
+The hub unloads the current model and loads the other one (~4–5 min). If the model crashes, the hub reloads it once.
+
+The model runs in its own container (`sparkhub-fast`, `sparkhub-quality` or `sparkhub-custom`), outside Docker
+Compose, so `docker compose down` leaves it running. To shut everything down:
+
+```bash
+cd ~/sparkhub && docker compose down && docker stop sparkhub-fast sparkhub-quality sparkhub-custom
+```
+
+`docker compose up -d` brings it back, and the hub loads the last model on its own. Docker prints an error for a
+model container that does not exist; that is harmless.
+
 ## Upgrading
 
 Releases are git tags (`v1.2.0`) with notes in [`CHANGELOG.md`](../CHANGELOG.md). Once a day the hub asks GitHub for

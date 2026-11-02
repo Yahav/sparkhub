@@ -26,7 +26,8 @@ Pin images by digest, never by tag, and source code by commit.
 
 1. Bump `VERSION` ([semantic versioning](https://semver.org): patch for fixes, minor for features and pin bumps,
    major when an install needs a step by hand).
-2. Add a section on top of `CHANGELOG.md`, `## X.Y.Z (YYYY-MM-DD)`. Say what an upgrade does to a running install:
+2. Add a section on top of `CHANGELOG.md`, `## X.Y.Z (YYYY-MM-DD)` (rename `## Unreleased`, where changes merged to main
+   since the last release are collected). Say what an upgrade does to a running install:
    which model reloads, how much it downloads, anything to do by hand. `./install.sh upgrade` prints this before
    asking.
 3. Run the tests (`cd hub && ../.venv/bin/pytest -q`, `.venv/bin/pytest -q ops/install`); they also check that

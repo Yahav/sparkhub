@@ -4,6 +4,16 @@ One section per release, newest first. `./install.sh upgrade` prints the section
 the one it moves to, so say here what an upgrade does to a running install: a model pin that changes (the model
 reloads during the upgrade), new weights to download, a component bumped, a new question, anything to do by hand.
 
+## Unreleased
+
+- `./install.sh update` (and so `upgrade`) no longer restarts anything before the new hub image is built. When the
+  generated config changed, it used to recreate the hub right away on the outgoing release's image, which then
+  migrated the database to its own schema: one extra restart on an upgrade, and a crash-looping hub after a
+  downgrade. Going back to 1.0.1 or 1.0.0 runs their installer, which still has the old order. To go back to one of
+  them, stop the hub, restore a database backup from that release, then run
+  `git checkout v1.0.x && docker compose build hub && ./install.sh update`.
+- Docs: switching models and shutting everything down (README, docs/INSTALL.md).
+
 Versions follow [semantic versioning](https://semver.org): a major release may need a step by hand (it says which).
 
 ## 1.0.1 (2026-11-01)

@@ -751,7 +751,9 @@ def _listen_lines() -> list[str]:
                   for ln in f.read_text().splitlines() if ln.strip().startswith("listen "))
 
 
-def do_render(ctx: Ctx) -> None:
+def do_render(ctx: Ctx, apply: bool = True) -> list[str]:
+    """Write the generated config files; with `apply`, also restart what they feed in a running stack.
+    Returns the paths that changed."""
     changed = []
     listen_before = _listen_lines() if (ROOT / "nginx").is_dir() else []
     for p, content in rendered(ctx.conf).items():
@@ -775,10 +777,11 @@ def do_render(ctx: Ctx) -> None:
         changed.append("observability/grafana/provisioning/alerting")
     if listen_before and _listen_lines() != listen_before:
         changed.append(NGINX_LISTEN)
-    if changed and _containers(ctx):
+    if apply and changed and _containers(ctx):
         if not chk_data(ctx)[0]:             # files a newly enabled piece needs (e.g. data/chatui.env) before compose
             do_data(ctx)
         apply_changes(ctx, changed)
+    return changed
 
 
 NGINX_LISTEN = "nginx: listen addresses"      # a pseudo-path in `changed`: restart nginx, a reload is not enough
@@ -1925,7 +1928,9 @@ def _update(ctx: Ctx, rb: dict | None, stage: dict) -> None:
     if n and not yes(f"{n} request(s) are running on the model; restarting the hub cuts them. Continue?", False):
         raise Abort("update postponed")
     head("config files")
-    do_render(ctx)
+    # applied only after the new hub image is built: recreating the hub now would start the outgoing release's
+    # image, which migrates the database to its own schema (a downgrade then can't start)
+    changed = do_render(ctx, apply=False)
     head("images")
     for i in dict.fromkeys(compose_images(ctx)):
         if not image_present(i):
@@ -1945,6 +1950,7 @@ def _update(ctx: Ctx, rb: dict | None, stage: dict) -> None:
     stage["restarted"] = True
     ctx.compose("up", "-d", "--remove-orphans")
     wait_hub(ctx)
+    apply_changes(ctx, [p for p in changed if p != "compose.yaml"])     # nginx, Prometheus, Grafana
     run(["docker", "exec", ctx.name("nginx"), "nginx", "-s", "reload"], check=False)
 
 

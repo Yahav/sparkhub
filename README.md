@@ -67,6 +67,13 @@ bumps a model or a component (Grafana, Arcane, vLLM) changes exactly those pins,
 reloads during the upgrade. Details: [docs/INSTALL.md#upgrading](docs/INSTALL.md#upgrading); what each release
 changes: [CHANGELOG.md](CHANGELOG.md).
 
+## Switching models and shutting down
+
+One model is always loaded, so clients always have something to talk to; you switch between Fast, Quality and Custom
+on the dashboard or with `POST /api/v1/mode`. The model runs in its own container outside Docker Compose, so
+`docker compose down` leaves it running. How to switch and how to stop everything:
+[docs/INSTALL.md#switching-models-and-shutting-down](docs/INSTALL.md#switching-models-and-shutting-down).
+
 ## Documentation
 
 - [docs/INSTALL.md](docs/INSTALL.md): requirements, access modes, every installer question, day-to-day commands,
