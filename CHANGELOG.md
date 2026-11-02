@@ -6,6 +6,29 @@ reloads during the upgrade), new weights to download, a component bumped, a new 
 
 Versions follow [semantic versioning](https://semver.org): a major release may need a step by hand (it says which).
 
+## 1.0.1 (2026-11-01)
+
+What the upgrade does: rebuilds the hub and the benchmark runner images and restarts the hub. The running model is
+not reloaded and nothing is downloaded. The database is backed up, then migrated (schema v10). Nothing to do by hand.
+
+- Dashboard themes, built from popular editor themes. The new default is Dracula At Night; the others are One Dark
+  Pro Night Flat, Dracula, Atom One Dark, Theme Darker, Monokai Night, Cobalt2, Andromeda, Aura Dark, Doki SAO Asuna,
+  Cyberpunk Scarlet Protocol, NarutoDark, Lunar Pink Satellite and the original Violet.
+  - Each user picks a theme on the Account page; picking one previews it at once.
+  - An admin sets the default for everyone else in Settings → Hub.
+- Quality now thinks by default: agent work needs it (Terminal-Bench: 19 of 53 tasks solved without thinking,
+  31–34 with). If an admin already set Quality's thinking default, that setting stays. Clients can still choose
+  per request, with `quality-thinking`, `reasoning_effort` or `enable_thinking`.
+- Benchmarks:
+  - Fixed: the Knowledge and Reasoning suites ran with thinking off whenever the model's default was off, so
+    "BBH" and "BBH, thinking off" measured the same thing. They now ask for thinking explicitly.
+  - New per-run option: Terminal-Bench thinking (on, off, or the model's default).
+  - New per-run option: double the agents' time limits.
+  - Runs are compared only with runs that used the same settings. Results from 1.0.0 no longer appear in Compare;
+    they are still in History.
+- Fixed: on the Account page, text fields and selects overflowed their cards.
+- A footer on every signed-in page names the installed version, with links to the repository and its release.
+
 ## 1.0.0 (2026-10-31)
 
 First public release.

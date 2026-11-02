@@ -221,8 +221,8 @@ def test_reasoning_effort_means_thinking(hub):
         c.post("/v1/chat/completions", json=chat("auto", reasoning_effort="minimal"))   # = off, never sent
         assert "reasoning_effort" not in qual.bodies[-1]
         assert qual.bodies[-1]["chat_template_kwargs"]["enable_thinking"] is False
-        c.post("/v1/chat/completions", json=chat("auto"))                               # default: off
-        assert qual.bodies[-1]["chat_template_kwargs"]["enable_thinking"] is False
+        c.post("/v1/chat/completions", json=chat("auto"))                               # Quality's default: on
+        assert qual.bodies[-1]["chat_template_kwargs"]["enable_thinking"] is True
 
 
 def test_thinking_recorded_in_activity(hub):

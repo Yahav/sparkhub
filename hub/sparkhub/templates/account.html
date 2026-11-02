@@ -22,6 +22,16 @@
   <div class="buttons"><button type="submit">Change password</button></div>
   <p class="muted">All your sessions end; you log in again.</p>
 </form>
+<form class="modecard" method="post" action="/account/theme">
+  <input type="hidden" name="csrf" value="{{ s.csrf }}">
+  <h2>Theme</h2>
+  <label class="row"><span>Dashboard colors</span><select name="theme" data-preview data-default="{{ theme_default }}">
+    <option value=""{% if not s.theme %} selected{% endif %} data-color="{{ themes[theme_default][1] }}">Default ({{ themes[theme_default][0] }})</option>
+    {% for name, (label, color) in themes.items() %}<option value="{{ name }}"{% if s.theme == name %} selected{% endif %} data-color="{{ color }}">{{ label }}</option>{% endfor %}
+  </select></label>
+  <div class="buttons"><button type="submit">Save theme</button></div>
+  <p class="muted">Only for you; picking one previews it, saving keeps it. Default follows the theme an admin set for this install.</p>
+</form>
 <form class="modecard" method="post" action="/account/recovery">
   <input type="hidden" name="csrf" value="{{ s.csrf }}">
   <h2>Recovery codes</h2>

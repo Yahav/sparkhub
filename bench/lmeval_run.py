@@ -6,8 +6,8 @@ Registers model type "spark-chat" = lm-eval's local-chat-completions, except:
     reasoning and cut the reply off before any answer exists. The chat template's own end-of-turn ends it.
   * sampling is the same for every model and suite: temperature 0.6, top_p 0.95, seed 1234
     (same as S7; greedy decoding makes thinking models loop).
-  * thinking stays on (no enable_thinking flag) unless SPARK_THINKING=off, which sends
-    chat_template_kwargs {"enable_thinking": false} (used for the S6 thinking-off comparison).
+  * SPARK_THINKING=on/off sends chat_template_kwargs {"enable_thinking": true/false}, so the suite measures
+    what it says whatever the mode's own default is (off for the S6 thinking-off comparison).
 Scoring uses `content` only; the server's reasoning parser keeps the thinking out of it.
 
 Usage: lmeval_run.py <lm-eval CLI args...>   (run with ~/.venvs/lmeval/bin/python)
@@ -29,8 +29,8 @@ class SparkChat(LocalChatCompletion):
         payload = super()._create_payload(messages, generate=generate, gen_kwargs=gen_kwargs, seed=seed, eos=None, **kwargs)
         payload.pop("stop", None)
         payload.update(temperature=0.6, top_p=0.95, seed=1234)
-        if os.environ.get("SPARK_THINKING") == "off":
-            payload["chat_template_kwargs"] = {"enable_thinking": False}
+        if os.environ.get("SPARK_THINKING") in ("on", "off"):
+            payload["chat_template_kwargs"] = {"enable_thinking": os.environ["SPARK_THINKING"] == "on"}
         return payload
 
     def parse_generations(self, outputs, **kwargs):

@@ -91,6 +91,16 @@ SCHEMA: list[Any] = [
         key_id INTEGER, bench_version TEXT, progress TEXT, results TEXT, error TEXT);
     CREATE INDEX bench_runs_start ON bench_runs (start_at);
     """,
+    # v9: each user's dashboard theme (themes.py); NULL = the install's default (setting theme)
+    """
+    ALTER TABLE users ADD COLUMN theme TEXT;
+    """,
+    # v10: a benchmark's agent settings: thinking for Terminal-Bench ('on'/'off'; NULL = the mode's default,
+    # filled in when the run starts) and a multiplier on the tasks' agent time limits
+    """
+    ALTER TABLE bench_runs ADD COLUMN thinking TEXT;
+    ALTER TABLE bench_runs ADD COLUMN agent_timeout_x REAL NOT NULL DEFAULT 1;
+    """,
 ]
 
 DEFAULT_SETTINGS: dict[str, Any] = {
@@ -114,6 +124,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "embed_rerank": True,           # the reranker (always on-demand)
     "embed_hold_s": 60,             # chat first: a large embedding request waits at most this long for chat
     "update_check": True,           # once a day: is there a newer SparkHub release on GitHub (updates.py)
+    "theme": "dracula-at-night",    # the dashboard theme of users who did not pick one (themes.py)
     "custom_recipe": None,          # the recipe id assigned to the Custom mode (custom.py)
     "recipe_registries": [          # browsed on the Models page (Custom); off until an admin turns one on
         {"url": "https://github.com/spark-arena/recipe-registry", "name": "Spark Arena official", "enabled": False},

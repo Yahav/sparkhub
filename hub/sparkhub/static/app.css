@@ -1,5 +1,6 @@
-/* SparkHub dashboard. Plain CSS, dark only: a deep plum-violet night that glows toward the bottom, electric violet
-   with cyan and warm amber accents (like glowing lamps). */
+/* SparkHub dashboard. Plain CSS. Colors are tokens: :root is the default theme, Violet (a deep plum-violet night
+   that glows toward the bottom, electric violet with cyan and warm amber accents, like glowing lamps); the other
+   themes (themes.py) override the tokens under :root[data-theme=...] at the end of this file. */
 :root {
   --bg: #17012e; --bg-glow1: rgba(86, 23, 169, .30); --bg-glow2: rgba(20, 133, 235, .14); --bg-glow3: rgba(38, 20, 162, .55);
   --surface: rgb(60 0 113 / 72%); --surface-solid: #3e0c4ff0; --surface-2: rgb(66 14 110 / 62%); --fg: #eeeaff; --muted: #a8a0dc;
@@ -9,6 +10,18 @@
   --ok: #86ed22; --ok-bg: rgba(134, 237, 34, .13); --warn: #ffb878; --warn-bg: rgba(255, 184, 120, .12);
   --err: #ff6f9c; --err-bg: rgba(255, 111, 156, .12); --load: #ffb878;
   --c1: #a383ff; --c2: #4fd6ff; --c3: #ffb878;
+  --p-violet: #a383ff; --p-cyan: #4fd6ff; --p-amber: #ffb878; --p-green: #86ed22; --p-pink: #ff7ab6; --p-blue: #6f8bff;
+  --demand: #6f8bff; --demand-fg: #9db0ff;   /* on-demand components (started when needed) */
+  --halo: #7a3cff;                           /* glows around buttons, bars and panels; transparent = flat */
+  --btn: linear-gradient(180deg, #8f5cff 0%, #6a2ee8 100%); --btn-border: rgba(200, 175, 255, .35);
+  --btn-hi: rgba(255, 255, 255, .18);        /* the 1px highlight on top of buttons */
+  --danger: linear-gradient(180deg, #ff6f9c 0%, #d43a6c 100%); --danger-fg: #fff; --danger-border: rgba(255, 180, 205, .35);
+  --danger-glow: rgba(255, 111, 156, .3);
+  --knob: #cfc4f5; --knob-on: #fff;          /* the switches' knob, off and on */
+  --brand-text: linear-gradient(180deg, #ffffff 0%, #d6c4ff 100%);
+  --pill-fg: #d9caff; --tint: rgba(255, 255, 255, .035);
+  --input-bg: var(--surface-2); --input-fg: var(--fg); --input-border: var(--rule);   /* text fields and selects */
+  --logo-a: #b08cff; --logo-b: #5b1fd6; --logo-fg: #fff;
   --shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 10px 32px rgba(0, 0, 20, .45);
   --glow: 0 0 0 1px rgba(163, 131, 255, .40), 0 0 28px rgba(109, 44, 255, .35), 0 0 60px rgba(79, 214, 255, .10);
   --radius: 14px;
@@ -28,6 +41,11 @@ body {
   background-attachment: fixed;
 }
 main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 40px; }
+/* signed-in pages only: the version is not shown to anyone who can't sign in */
+.site-footer { max-width: 1240px; margin: 0 auto; padding: 14px 16px 24px; border-top: 1px solid var(--rule);
+  color: var(--muted); font-size: .85em; text-align: center; }
+.site-footer a { color: var(--muted); }
+.site-footer a:hover { color: var(--accent); }
 a { color: var(--accent); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
 h1 { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin: 8px 0 16px; }
@@ -46,15 +64,17 @@ small { font-size: 12px; }
   background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: saturate(1.4) blur(14px);
 }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; letter-spacing: -.02em; text-decoration: none; color: var(--fg); }
-.brand svg { width: 26px; height: 26px; flex: none; filter: drop-shadow(0 2px 8px rgba(109, 44, 255, .45)); }
-.brand span { background: linear-gradient(180deg, #ffffff 0%, #d6c4ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 10px rgba(163, 131, 255, .45)); }
+.brand svg { width: 26px; height: 26px; flex: none; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--halo) 45%, transparent)); }
+/* the logo's colors (classes, not style attributes: the CSP allows no inline styles) */
+.logo-a { stop-color: var(--logo-a); } .logo-b { stop-color: var(--logo-b); } .logo-fg { fill: var(--logo-fg); }
+.brand span { background: var(--brand-text); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--halo) 45%, transparent)); }
 .top nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; justify-content: flex-end; }
 .top nav a { text-decoration: none; color: var(--muted); padding: 5px 7px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: color .15s, background .15s; }
 .top nav a:hover { color: var(--fg); background: var(--accent-soft); }
 .top nav a[aria-current] { position: relative; color: var(--fg); font-weight: 600; background: none; }
 .top nav a[aria-current]::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: -11px; height: 2px; border-radius: 2px;
-  background: var(--grad); box-shadow: 0 0 10px rgba(122, 60, 255, .9), 0 0 20px rgba(163, 131, 255, .35); }
+  background: var(--grad); box-shadow: 0 0 10px color-mix(in srgb, var(--halo) 90%, transparent), 0 0 20px color-mix(in srgb, var(--halo) 35%, transparent); }
 .modebadge {
   display: inline-flex; align-items: center; gap: 7px; font: 12px var(--mono); padding: 3px 10px 3px 9px;
   border-radius: 999px; border: 1px solid var(--rule); background: var(--surface-2); color: var(--muted);
@@ -64,23 +84,23 @@ small { font-size: 12px; }
 
 /* controls */
 button, .button {
-  font: inherit; font-weight: 600; background: linear-gradient(180deg, #8f5cff 0%, #6a2ee8 100%); color: var(--accent-fg);
-  border: 1px solid rgba(200, 175, 255, .35); border-radius: 9px;
+  font: inherit; font-weight: 600; background: var(--btn); color: var(--accent-fg);
+  border: 1px solid var(--btn-border); border-radius: 9px;
   padding: 8px 16px; cursor: pointer; text-decoration: none; display: inline-block;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 0 18px rgba(122, 60, 255, .35); transition: transform .12s, box-shadow .15s, filter .15s;
+  box-shadow: 0 1px 0 var(--btn-hi) inset, 0 0 18px color-mix(in srgb, var(--halo) 35%, transparent); transition: transform .12s, box-shadow .15s, filter .15s;
 }
-button:hover, .button:hover { filter: brightness(1.1); box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 0 26px rgba(122, 60, 255, .55); }
+button:hover, .button:hover { filter: brightness(1.1); box-shadow: 0 1px 0 var(--btn-hi) inset, 0 0 26px color-mix(in srgb, var(--halo) 55%, transparent); }
 button:active, .button:active { transform: translateY(1px); }
 button.secondary { background: transparent; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: none; }
 button.secondary:hover { background: var(--accent-soft); }
-button.danger { background: linear-gradient(180deg, #ff6f9c 0%, #d43a6c 100%); color: #fff; border-color: rgba(255, 180, 205, .35);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 0 18px rgba(255, 111, 156, .3); }
+button.danger { background: var(--danger); color: var(--danger-fg); border-color: var(--danger-border);
+  box-shadow: 0 1px 0 var(--btn-hi) inset, 0 0 18px var(--danger-glow); }
 button.small { padding: 4px 10px; font-size: 13px; border-radius: 7px; }
 button.link { background: none; color: var(--muted); padding: 0; box-shadow: none; font-weight: 400; border: 0; }
 button.link:hover { color: var(--fg); filter: none; box-shadow: none; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input, select {
-  font: inherit; color: var(--fg); background: var(--surface-2); border: 1px solid var(--rule); border-radius: 8px;
+  font: inherit; color: var(--input-fg); background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 8px;
   padding: 7px 10px; transition: border-color .15s, box-shadow .15s;
 }
 input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
@@ -89,10 +109,10 @@ input[type=checkbox] { appearance: none; -webkit-appearance: none; position: rel
   padding: 0; border-radius: 999px; cursor: pointer; vertical-align: middle; background: var(--surface-2);
   border: 1px solid var(--rule); box-shadow: 0 1px 3px rgba(0, 0, 0, .35) inset; transition: background .2s, border-color .2s, box-shadow .2s; }
 input[type=checkbox]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
-  background: #cfc4f5; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform .2s, background .2s, box-shadow .2s; }
-input[type=checkbox]:checked { background: linear-gradient(180deg, #8f5cff, #6a2ee8); border-color: rgba(200, 175, 255, .45);
-  box-shadow: 0 0 14px rgba(122, 60, 255, .55); }
-input[type=checkbox]:checked::before { transform: translateX(18px); background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, .6); }
+  background: var(--knob); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform .2s, background .2s, box-shadow .2s; }
+input[type=checkbox]:checked { background: var(--btn); border-color: var(--btn-border);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--halo) 55%, transparent); }
+input[type=checkbox]:checked::before { transform: translateX(18px); background: var(--knob-on); box-shadow: 0 0 8px color-mix(in srgb, var(--knob-on) 60%, transparent); }
 input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
 form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
@@ -105,7 +125,7 @@ form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
 }
 .auth.wide { max-width: 540px; }
 .auth h1 { display: flex; align-items: center; gap: 10px; margin-top: 0; }
-.auth h1 svg { width: 32px; height: 32px; filter: drop-shadow(0 2px 10px rgba(109, 44, 255, .5)); }
+.auth h1 svg { width: 32px; height: 32px; filter: drop-shadow(0 2px 10px color-mix(in srgb, var(--halo) 50%, transparent)); }
 .auth form { display: grid; gap: 14px; }
 .auth label { display: grid; gap: 5px; font-size: 14px; color: var(--muted); }
 .auth label input { color: var(--fg); }
@@ -129,8 +149,8 @@ form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
   position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius);
   padding: 14px 16px; box-shadow: var(--shadow); overflow: hidden;
 }
-.tile::after { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(163, 131, 255, .40), transparent); }
-.tile.big { grid-column: span 2; border: 1px solid transparent; background: linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box, var(--grad) border-box; box-shadow: var(--shadow), 0 8px 30px rgba(90, 46, 224, .15); }
+.tile::after { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 40%, transparent), transparent); }
+.tile.big { grid-column: span 2; border: 1px solid transparent; background: linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box, var(--grad) border-box; box-shadow: var(--shadow), 0 8px 30px color-mix(in srgb, var(--halo) 15%, transparent); }
 .tile.big::before { content: ""; position: absolute; width: 260px; height: 260px; right: -90px; top: -120px; background: radial-gradient(closest-side, var(--bg-glow1), transparent); pointer-events: none; }
 .tile.wide { margin: 12px 0; }
 .tile .label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -144,7 +164,7 @@ form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
 .modebadge.state-ready { color: var(--ok); } .modebadge.state-failed { color: var(--err); }
 .modebadge.state-loading, .modebadge.state-draining, .modebadge.state-stopping { color: var(--load); }
 .progress { height: 6px; background: var(--surface-2); border-radius: 999px; margin: 10px 0 4px; overflow: hidden; }
-.progress span { display: block; height: 100%; background: var(--grad); border-radius: 999px; box-shadow: 0 0 10px rgba(109, 44, 255, .6); }
+.progress span { display: block; height: 100%; background: var(--grad); border-radius: 999px; box-shadow: 0 0 10px color-mix(in srgb, var(--halo) 60%, transparent); }
 .progress span.w0 { width: 0%; }
 .progress span.w5 { width: 5%; }
 .progress span.w10 { width: 10%; }
@@ -199,18 +219,18 @@ form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
 .comp.lv-err .dot { background: var(--err); box-shadow: 0 0 8px var(--err); }
 .comp.lv-err .c-state { color: var(--err); }
 .comp.lv-off { color: var(--muted); }
-.comp.lv-demand .dot { background: #6f8bff; box-shadow: 0 0 8px #6f8bff; }
-.comp.lv-demand .c-state { color: #9db0ff; }
+.comp.lv-demand .dot { background: var(--demand); box-shadow: 0 0 8px var(--demand); }
+.comp.lv-demand .c-state { color: var(--demand-fg); }
 .comp.lv-disabled .dot { background: var(--err); box-shadow: 0 0 8px var(--err); }
 .comp.lv-disabled .c-state { color: var(--err); }
-.c-dots i.lv-demand { background: #6f8bff; opacity: 1; box-shadow: 0 0 8px #6f8bff; }
+.c-dots i.lv-demand { background: var(--demand); opacity: 1; box-shadow: 0 0 8px var(--demand); }
 .c-dots i.lv-disabled { background: var(--err); opacity: .8; }
 .c-state { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22ch; }
 
 /* overview board: one framed panel with a header and a uniform grid of glowing cards */
 .board { position: relative; margin: 0 0 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 20px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 70%, transparent), color-mix(in srgb, var(--surface) 55%, transparent));
-  box-shadow: var(--shadow), 0 0 0 1px rgba(163, 131, 255, .06) inset, 0 0 80px rgba(109, 44, 255, .10); }
+  box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent) inset, 0 0 80px color-mix(in srgb, var(--halo) 10%, transparent); }
 .b-head { display: flex; align-items: center; gap: 14px; padding: 2px 4px 16px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
 .b-head .ico { --t: var(--accent); width: 44px; height: 44px; border-radius: 12px; }
 .b-head .ico svg { width: 22px; height: 22px; }
@@ -245,8 +265,8 @@ form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
   background: linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box, var(--grad) border-box; }
 .card.current::before { content: ""; position: absolute; width: 240px; height: 240px; right: -70px; top: -110px; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); }
-.t-violet { --t: #a383ff; } .t-cyan { --t: #4fd6ff; } .t-amber { --t: #ffb878; }
-.t-green { --t: #86ed22; } .t-pink { --t: #ff7ab6; } .t-blue { --t: #6f8bff; }
+.t-violet { --t: var(--p-violet); } .t-cyan { --t: var(--p-cyan); } .t-amber { --t: var(--p-amber); }
+.t-green { --t: var(--p-green); } .t-pink { --t: var(--p-pink); } .t-blue { --t: var(--p-blue); }
 .ico { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px;
   color: var(--t); background: color-mix(in srgb, var(--t) 15%, transparent); border: 1px solid color-mix(in srgb, var(--t) 30%, transparent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--t) 25%, transparent); }
@@ -291,7 +311,7 @@ form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
 .ring.crit .r-bar { stroke: var(--err); filter: drop-shadow(0 0 4px var(--err)); }
 .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .spark { display: block; width: 100%; height: 24px; margin-top: auto; padding-top: 8px; box-sizing: content-box; overflow: visible; }
-.card .spark { box-sizing: border-box; height: 38px; padding: 7px 6px; border-radius: 8px; background: color-mix(in srgb, var(--t, var(--c2)) 9%, rgba(255, 255, 255, .035)); }
+.card .spark { box-sizing: border-box; height: 38px; padding: 7px 6px; border-radius: 8px; background: color-mix(in srgb, var(--t, var(--c2)) 9%, var(--tint)); }
 .card :has(+ .spark) { margin-bottom: 10px; }
 .spark polyline { fill: none; stroke: var(--t, var(--c2)); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--t, var(--c2)) 80%, transparent)); }
@@ -362,10 +382,12 @@ th.num, td.num { text-align: right; }
 /* mode cards, panels */
 .modecards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; margin: 14px 0; }
 .modecard, .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px 18px; margin: 0 0 12px; box-shadow: var(--shadow); }
-.modecard.current { border: 1px solid transparent; background: linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box, var(--grad) border-box; box-shadow: var(--shadow), 0 8px 30px rgba(90, 46, 224, .15); }
+.modecard.current { border: 1px solid transparent; background: linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box, var(--grad) border-box; box-shadow: var(--shadow), 0 8px 30px color-mix(in srgb, var(--halo) 15%, transparent); }
 .modecard h2, .panel h2 { margin-top: 0; }
-.pill { font-size: 11px; font-weight: 600; letter-spacing: .03em; background: rgba(163, 131, 255, .18); color: #d9caff; border: 1px solid rgba(163, 131, 255, .4); padding: 2px 9px; border-radius: 999px; vertical-align: middle; }
-.row { display: grid; grid-template-columns: minmax(150px, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.pill { font-size: 11px; font-weight: 600; letter-spacing: .03em; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--pill-fg); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); padding: 2px 9px; border-radius: 999px; vertical-align: middle; }
+.row { display: grid; grid-template-columns: minmax(min(150px, 40%), 1fr) minmax(0, max-content); gap: 2px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+/* a field never pushes past its card: it takes the room left of the label, at most its natural width */
+.row > input:not([type=checkbox]), .row > select { width: 100%; min-width: 0; }
 .row:last-of-type { border-bottom: 0; }
 .row small { grid-column: 1 / -1; }
 .row.changed span { font-weight: 650; color: var(--warn); }
@@ -465,3 +487,129 @@ fieldset.row { border: 0; border-bottom: 1px solid var(--rule); margin: 0; min-w
 fieldset.row legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; }
 fieldset.row small { flex-basis: 100%; }
 label.check { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---------------------------------------------------------------- themes (themes.py)
+   Colors taken from each theme's published VS Code package (workbench, terminal and syntax colors); where a theme's
+   comment gray is too dim for labels, --muted mixes it toward the text color. Every theme but Violet is flat: no
+   glows, plain buttons. The shared block below derives the rest from the theme's own tokens (it comes first, so a
+   theme block can still override any of it). */
+[data-theme]:not([data-theme=violet]) {
+  --bg-glow1: transparent; --bg-glow2: transparent; --bg-glow3: transparent; --halo: transparent;
+  --surface-solid: var(--surface); --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --ok-bg: color-mix(in srgb, var(--ok) 13%, transparent); --warn-bg: color-mix(in srgb, var(--warn) 13%, transparent);
+  --err-bg: color-mix(in srgb, var(--err) 13%, transparent); --load: var(--warn);
+  --grad: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --c1: var(--accent); --c2: var(--accent-2); --c3: var(--p-amber); --demand: var(--p-blue); --demand-fg: var(--p-blue);
+  --btn: var(--accent); --btn-border: transparent; --btn-hi: transparent;
+  --danger: var(--err); --danger-fg: var(--bg); --danger-border: transparent; --danger-glow: transparent;
+  --knob: var(--muted); --knob-on: var(--accent-fg); --brand-text: linear-gradient(var(--fg), var(--fg));
+  --pill-fg: var(--accent); --tint: color-mix(in srgb, var(--fg) 3%, transparent);
+  --logo-a: var(--accent); --logo-b: var(--accent-2); --logo-fg: var(--bg);
+  --shadow: 0 1px 3px rgba(0, 0, 0, .25); --glow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  --radius: 10px;
+}
+/* One Dark Pro Night Flat (Binaryify/OneDark-Pro, MIT) */
+:root[data-theme=one-dark-pro-night-flat] {
+  --bg: #16191d; --surface: #1e2227; --surface-2: #23272e; --fg: #abb2bf; --muted: #7f848e; --rule: #3e4452; --edge: #61afef;
+  --accent: #61afef; --accent-2: #56b6c2; --accent-fg: #16191d;
+  --ok: #98c379; --warn: #e5c07b; --err: #e06c75; --load: #d19a66;
+  --p-violet: #c678dd; --p-cyan: #56b6c2; --p-amber: #d19a66; --p-green: #98c379; --p-pink: #e06c75; --p-blue: #61afef;
+}
+/* Dracula (dracula/visual-studio-code, MIT); --muted is the comment color #6272a4, 25 % toward the text */
+:root[data-theme=dracula] {
+  --bg: #282a36; --surface: #21222c; --surface-2: #343746; --fg: #f8f8f2; --muted: #8893b8;
+  --rule: #44475a; --edge: #ff79c6;
+  --accent: #bd93f9; --accent-2: #ff79c6; --accent-fg: #282a36;
+  --ok: #50fa7b; --warn: #ffb86c; --err: #ff5555;
+  --p-violet: #bd93f9; --p-cyan: #8be9fd; --p-amber: #ffb86c; --p-green: #50fa7b; --p-pink: #ff79c6; --p-blue: #8be9fd;
+}
+/* Atom One Dark (akamud/vscode-theme-onedark, MIT) */
+:root[data-theme=atom-one-dark] {
+  --bg: #282c34; --surface: #21252b; --surface-2: #333842; --fg: #abb2bf; --muted: #828997; --rule: #3e4451; --edge: #528bff;
+  --accent: #528bff; --accent-2: #56b6c2; --accent-fg: #ffffff; --btn: #4d78cc;
+  --ok: #98c379; --warn: #e5c07b; --err: #e06c75; --load: #d19a66;
+  --p-violet: #c678dd; --p-cyan: #56b6c2; --p-amber: #d19a66; --p-green: #98c379; --p-pink: #e06c75; --p-blue: #61afef;
+}
+/* Monokai Night (fabiospampinato/vscode-monokai-night, MIT); --muted is the comment color #75715e, 35 % toward the text */
+:root[data-theme=monokai-night] {
+  --bg: #1f1f1f; --surface: #262626; --surface-2: #363636; --fg: #dddddd; --muted: #9f9c8f; --rule: #363636; --edge: #f92672;
+  --accent: #66d9ef; --accent-2: #a6e22e; --accent-fg: #1f1f1f;
+  --ok: #a6e22e; --warn: #e6db74; --err: #f92672; --load: #fd971f;
+  --p-violet: #ae81ff; --p-cyan: #66d9ef; --p-amber: #fd971f; --p-green: #a6e22e; --p-pink: #f92672; --p-blue: #6a7ec8;
+}
+/* Cobalt2 (wesbos/cobalt2-vscode, MIT) */
+:root[data-theme=cobalt2] {
+  --bg: #193549; --surface: #15232d; --surface-2: #0d3a58; --fg: #ffffff; --muted: #aaaaaa; --rule: #0d3a58; --edge: #ffc600;
+  --accent: #ffc600; --accent-2: #0088ff; --accent-fg: #ffffff; --btn: #0088ff;
+  --ok: #3ad900; --warn: #ff9d00; --err: #ff628c;
+  --p-violet: #fb94ff; --p-cyan: #80fcff; --p-amber: #ff9d00; --p-green: #3ad900; --p-pink: #ff628c; --p-blue: #0088ff;
+}
+/* Andromeda (EliverLara/Andromeda, MIT): the Colorizer variant's syntax colors on Andromeda's workbench */
+:root[data-theme=andromeda] {
+  --bg: #23262e; --surface: #20232a; --surface-2: #2b303b; --fg: #d5ced9; --muted: #a0a1a7; --rule: #3d4352; --edge: #c668ba;
+  --accent: #00e8c6; --accent-2: #c74ded; --accent-fg: #23262e;
+  --ok: #96e072; --warn: #ffe66d; --err: #ee5d43; --load: #f39c12;
+  --p-violet: #c74ded; --p-cyan: #00e8c6; --p-amber: #f39c12; --p-green: #96e072; --p-pink: #ff00aa; --p-blue: #7cb7ff;
+}
+/* Aura Dark (daltonmenezes/aura-theme, MIT); --muted is the comment color #6d6d6d, 30 % toward the text */
+:root[data-theme=aura-dark] {
+  --bg: #15141b; --surface: #121016; --surface-2: #2e2b38; --fg: #edecee; --muted: #939394;
+  --rule: #2e2b38; --edge: #a277ff;
+  --accent: #a277ff; --accent-2: #61ffca; --accent-fg: #15141b; --btn: #61ffca;
+  --ok: #61ffca; --warn: #ffca85; --err: #ff6767;
+  --p-violet: #a277ff; --p-cyan: #61ffca; --p-amber: #ffca85; --p-green: #61ffca; --p-pink: #f694ff; --p-blue: #82e2ff;
+}
+/* Theme Darker (tal7aouy/theme, MIT) */
+:root[data-theme=theme-darker] {
+  --bg: #23272e; --surface: #1e2227; --surface-2: #2c313a; --fg: #abb2bf; --muted: #7f848e; --rule: #3e4452; --edge: #4d78cc;
+  --accent: #61afef; --accent-2: #d55fde; --accent-fg: #ffffff; --btn: #4d78cc;
+  --ok: #89ca78; --warn: #e5c07b; --err: #ef596f; --load: #d19a66;
+  --p-violet: #d55fde; --p-cyan: #2bbac5; --p-amber: #d19a66; --p-green: #89ca78; --p-pink: #ef596f; --p-blue: #61afef;
+}
+/* Doki Theme: SAO Asuna, dark (doki-theme/doki-theme-vscode, MIT); the crimson #99202c is too dark for text, so text
+   accents use the theme's brighter red #e0474b; --muted is the comment color #5c6276, 35 % toward the text */
+:root[data-theme=doki-asuna] {
+  --bg: #1b1b1b; --surface: #202020; --surface-2: #2b2b2b; --fg: #f8f8f2; --muted: #93969f; --rule: #313131; --edge: #99202c;
+  --accent: #e0474b; --accent-2: #fca57e; --accent-fg: #fbfbfb; --btn: #99202c;
+  --ok: #42e66c; --warn: #ffd86e; --err: #ff5555; --load: #fca57e;
+  --p-violet: #9b6bdf; --p-cyan: #86dbfd; --p-amber: #fca57e; --p-green: #42e66c; --p-pink: #e356a7; --p-blue: #579dfa;
+}
+/* Dracula At Night (bceskavich/dracula-at-night, MIT); --surface is halfway between its two backgrounds #0e1419 and
+   #253340; --muted is the comment color #6272a4, 25 % toward the text */
+:root[data-theme=dracula-at-night] {
+  --bg: #0e1419; --surface: #19232c; --surface-2: #253340; --fg: #f8f8f2; --muted: #8893b8; --rule: #44475a; --edge: #bd93f9;
+  --accent: #bd93f9; --accent-2: #ff79c6; --accent-fg: #0e1419;
+  --ok: #50fa7b; --warn: #ffb86c; --err: #ff5555; --load: #f1fa8c;
+  --p-violet: #bd93f9; --p-cyan: #8be9fd; --p-amber: #ffb86c; --p-green: #50fa7b; --p-pink: #ff79c6; --p-blue: #8be9fd;
+}
+/* Cyberpunk: Activate SCARLET protocol (beta) (prometheux-ar/cyberpunk, GPL-3.0; only its colors are used here):
+   scarlet text and borders (#ff0055) with a neon glow, cyan-on-navy fields with blue borders, mint buttons. Secondary
+   text is its side bar text #be4e74; borders are the scarlet at 60 % over the background */
+:root[data-theme=cyberpunk-scarlet] {
+  --bg: #101116; --surface: #140009; --surface-2: #240000; --fg: #ff0055; --muted: #be4e74; --rule: #9f073c; --edge: #ff0055;
+  --accent: #00ffc8; --accent-2: #00ff9c; --accent-fg: #00140b; --btn: #00ff9c;
+  --ok: #00ff9c; --warn: #ff9100; --err: #ff3270; --load: #ffff00;
+  --p-violet: #c566fc; --p-cyan: #00ffc8; --p-amber: #ff9100; --p-green: #00e676; --p-pink: #ff4081; --p-blue: #00a2ff;
+  --input-bg: #001420; --input-fg: #00ffc8; --input-border: #00a2ff;
+  --grad: linear-gradient(135deg, #ff0055, #00ffc8); --halo: #ff0055;
+  --glow: 0 0 0 1px #ff0055, 0 0 18px rgba(255, 0, 85, .35); --shadow: 0 0 14px rgba(255, 0, 85, .12);
+  --brand-text: linear-gradient(#ff8ba8, #ff8ba8); --pill-fg: #00ffc8; --tint: rgba(255, 0, 85, .05);
+  --logo-a: #ff0055; --logo-b: #00ffc8; --logo-fg: #101116;
+}
+/* NarutoDark (Thomaz-Peres/Theme, MIT); --surface-2 is its status bar #24375a; --muted is the comment color
+   #48515e, 45 % toward the text */
+:root[data-theme=naruto-dark] {
+  --bg: #0d0d1d; --surface: #161620; --surface-2: #24375a; --fg: #ffffff; --muted: #9ea3aa; --rule: #2c3550; --edge: #00aeff;
+  --accent: #faa84b; --accent-2: #00aeff; --accent-fg: #0d0d1d;
+  --ok: #c3e88d; --warn: #ffcb6b; --err: #ff5370; --load: #faa84b;
+  --p-violet: #c792ea; --p-cyan: #89ddff; --p-amber: #faa84b; --p-green: #c3e88d; --p-pink: #ff5370; --p-blue: #82aaff;
+}
+/* Lunar Pink Satellite (tronfy/lunar-pink, MIT); one background #262626 throughout, so cards are a shade darker
+   (its hover shade, black over it) and borders a shade lighter; --muted is its 40 % text #dddddd66, made opaque and
+   lighter so it stays readable */
+:root[data-theme=lunar-pink-satellite] {
+  --bg: #262626; --surface: #1e1e1e; --surface-2: #333333; --fg: #dddddd; --muted: #a0a0a0; --rule: #3d3d3d; --edge: #e621af;
+  --accent: #e621af; --accent-2: #09e4e6; --accent-fg: #ffffff; --btn: #a7097a;
+  --ok: #23ad09; --warn: #ffd900; --err: #ff4d4d; --load: #f0b800;
+  --p-violet: #df6cbe; --p-cyan: #09e4e6; --p-amber: #f0b800; --p-green: #23ad09; --p-pink: #e621af; --p-blue: #4a8fe6;
+}

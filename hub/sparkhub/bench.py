@@ -10,6 +10,9 @@ Suites:
   tb2-quick   Terminal-Bench 2.0, 15 tasks; tb2-full: all 53 that run on arm64 (Harbor + opencode)
   s2          knowledge: MMLU-Pro CS and engineering, MMLU security and college CS, IFEval (lm-eval)
   s6          reasoning: BBH; s6-nothink: the same with thinking off
+Terminal-Bench thinking is chosen per run: on, off, or the mode's default (fixed when the run starts). The gateway
+applies it to the run's key as that key's default, so requests that say what they want (speed, s2, s6, s6-nothink)
+keep it. A run can also double the tasks' agent time limits. Runs are compared only with runs of the same settings.
 The last four run in the sparkhub-bench container (bench/runner.py), which reaches the model through the gateway
 with a key made for the run and revoked after it. No prompt or response is stored in the database; the runner's
 logs and samples stay in data/bench/runs/<id> for the admin and are deleted after a month.
@@ -37,7 +40,7 @@ from .lifecycle import SwitchRefused
 
 log = logging.getLogger("sparkhub.bench")
 
-BENCH_VERSION = "1"            # bump when a suite's settings change, so old and new results aren't compared
+BENCH_VERSION = "2"            # bump when a suite's settings change, so old and new results aren't compared
 SUITES: dict[str, dict[str, Any]] = {
     "speed": {"label": "Speed", "est_s": 15 * 60},
     "tb2-quick": {"label": "Terminal-Bench, 15 tasks", "est_s": 45 * 60},
@@ -49,6 +52,8 @@ SUITES: dict[str, dict[str, Any]] = {
 ALWAYS = ("speed", "tb2-quick")
 OPTIONAL = ("tb2-full", "s2", "s6", "s6-nothink")
 RUNNER_SUITES = ("tb2-quick", "tb2-full", "s2", "s6", "s6-nothink")
+THINKING = (None, "on", "off")          # Terminal-Bench thinking; None = the mode's default
+AGENT_TIMEOUT_X = (1.0, 2.0)            # multipliers on Terminal-Bench's agent time limits
 TB2_QUICK = ("nginx-request-logging", "openssl-selfsigned-cert", "fix-code-vulnerability", "pypi-server",
              "vulnerable-secret", "configure-git-webserver", "cobol-modernization", "kv-store-grpc", "git-multibranch",
              "sqlite-with-gcov", "sparql-university", "query-optimize", "db-wal-recovery", "sqlite-db-truncate",
@@ -141,6 +146,14 @@ class BenchManager:
                     f"the hub takes no other requests until it ends")
         return None
 
+    def key_thinking(self, key_id: int | None) -> bool | None:
+        """For the gateway: the thinking default for this key's requests (the running benchmark's Terminal-Bench
+        setting); None: not the running benchmark's key, the mode's own default applies."""
+        a = self.active()
+        if a and a["status"] == "running" and key_id == a["key_id"] and a["thinking"] in ("on", "off"):
+            return a["thinking"] == "on"
+        return None
+
     def switch_block(self, who: Principal) -> str | None:
         """For the mode manager: switching is refused while a run is starting or running (except its own)."""
         a = self.active()
@@ -168,8 +181,9 @@ class BenchManager:
             out.remove("tb2-quick")
         return out
 
-    def estimate(self, mode: str, suites: list[str]) -> float:
-        """Seconds: each suite's last measured time on this mode, else the default scaled for the mode."""
+    def estimate(self, mode: str, suites: list[str], agent_timeout_x: float = 1.0) -> float:
+        """Seconds: each suite's last measured time on this mode, else the default scaled for the mode (Terminal-Bench
+        with doubled time limits: half as long again, a guess)."""
         total = 0.0
         last = {}
         for r in self.db.all("SELECT results FROM bench_runs WHERE mode=? AND status='done' ORDER BY id DESC "
@@ -178,21 +192,27 @@ class BenchManager:
                 if isinstance(res, dict) and res.get("seconds") and not res.get("error"):
                     last.setdefault(s, res["seconds"])
         for s in suites:
-            total += last[s] * 1.1 if s in last else SUITES[s]["est_s"] * MODE_FACTOR.get(mode, 1.5)
+            t = last[s] * 1.1 if s in last else SUITES[s]["est_s"] * MODE_FACTOR.get(mode, 1.5)
+            total += t * 1.5 if s.startswith("tb2") and agent_timeout_x > 1 else t
         return total + 10 * 60          # loading the model, starting the runner
 
     # ------------------------------------------------------------------ actions
-    def schedule(self, mode: str, suites: list[str], internet: bool, start_at: float | None, actor: str) -> int:
+    def schedule(self, mode: str, suites: list[str], internet: bool, start_at: float | None, actor: str,
+                 thinking: str | None = None, agent_timeout_x: float = 1.0) -> int:
         if not self.installed:
             raise BenchError("benchmarks are not installed on this hub (BENCH=1 in sparkhub.conf, then ./install.sh)")
         if mode not in self.available_modes():
             raise BenchError(f"{mode} has no model set up")
+        if thinking not in THINKING:
+            raise BenchError("thinking is on, off or the model's default")
+        if agent_timeout_x not in AGENT_TIMEOUT_X:
+            raise BenchError("the agents' time limit is the tasks' own or double")
         suites = self.normalize(suites)
         now = time.time()
         start = max(start_at or now, now)
         if start_at and start_at < now - 60:
             raise BenchError("that start time has passed")
-        est = self.estimate(mode, suites)
+        est = self.estimate(mode, suites, agent_timeout_x)
         for o in self.db.all(f"SELECT id FROM bench_runs WHERE status IN ('scheduled', {', '.join(repr(s) for s in ACTIVE)})"):
             other = self.row(o["id"])
             o_start = other["started_at"] or other["start_at"]
@@ -201,11 +221,13 @@ class BenchManager:
                                  f"{_hhmm(o_start)}–{_hhmm(other['ends_at'])}); pick a time after it ends")
         fp, label, rid = self.fingerprint(mode)
         cur = self.db.execute(
-            "INSERT INTO bench_runs(status, mode, recipe_id, model_label, fingerprint, suites, internet, start_at, "
-            "est_s, created_at, created_by, bench_version) VALUES('scheduled', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (mode, rid, label, fp, json.dumps(suites), int(internet), start, est, now, actor, BENCH_VERSION))
+            "INSERT INTO bench_runs(status, mode, recipe_id, model_label, fingerprint, suites, internet, thinking, "
+            "agent_timeout_x, start_at, est_s, created_at, created_by, bench_version) "
+            "VALUES('scheduled', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (mode, rid, label, fp, json.dumps(suites), int(internet), thinking, agent_timeout_x, start, est, now,
+             actor, BENCH_VERSION))
         self.db.event("bench_scheduled", actor, id=cur.lastrowid, mode=mode, suites=suites, internet=internet,
-                      start_at=start)
+                      thinking=thinking, agent_timeout_x=agent_timeout_x, start_at=start)
         self._wake.set()
         return cur.lastrowid
 
@@ -310,9 +332,11 @@ class BenchManager:
         try:
             await self._ensure_loaded(r)
             fp, label, _ = self.fingerprint(r["mode"])
+            if r["thinking"] not in ("on", "off"):        # the mode's default, as it is now
+                r["thinking"] = "on" if self.presets.settings(r["mode"]).get("default_thinking") else "off"
             key_id, raw = keymod.create_key(self.db, f"benchmark #{rid}", "infer", "benchmark", expires_days=3,
                                             max_concurrency=8)
-            self._set(rid, status="running", key_id=key_id, fingerprint=fp, model_label=label)
+            self._set(rid, status="running", key_id=key_id, fingerprint=fp, model_label=label, thinking=r["thinking"])
             self.db.event("bench_started", "benchmark", id=rid, mode=r["mode"], fingerprint=fp)
             if "speed" in r["suites"]:
                 self._set(rid, progress={"suite": "speed", "detail": "starting"})
@@ -357,7 +381,8 @@ class BenchManager:
                 "allowed_hosts": [gw, *PACKAGE_HOSTS],
                 "tb2_dir": self.host_path("bench", "tb2"), "cache_dir": self.host_path("bench", "cache", r["fingerprint"] or r["mode"]),
                 "context": context, "max_output": min(32000, context // 4),
-                "n_concurrent": min(4, int(settings.get("max_num_seqs") or 4))}
+                "n_concurrent": min(4, int(settings.get("max_num_seqs") or 4)),
+                "agent_timeout_x": r["agent_timeout_x"]}
         bench = self.host_path("bench")
         body = {"Image": self.cfg.bench_image, "Cmd": ["run"],
                 # the hub's user and its docker group: files in data/bench stay the hub's, Harbor reaches Docker
@@ -519,13 +544,14 @@ class BenchManager:
         return ", ".join(parts) or "no results"
 
     def compare(self) -> list[dict[str, Any]]:
-        """The newest finished run of each model (fingerprint) per internet setting, current bench version."""
-        seen: set[tuple[str, int]] = set()
+        """The newest finished run of each model (fingerprint) per agent setting (internet, thinking, time limit),
+        current bench version."""
+        seen: set[tuple] = set()
         out = []
         for r in self.db.all("SELECT id FROM bench_runs WHERE status='done' AND bench_version=? ORDER BY id DESC",
                              (BENCH_VERSION,)):
             d = self.row(r["id"])
-            k = (d["fingerprint"], d["internet"])
+            k = (d["fingerprint"], d["internet"], d["thinking"], d["agent_timeout_x"])
             if k in seen:
                 continue
             seen.add(k)

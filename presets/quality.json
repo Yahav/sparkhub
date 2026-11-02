@@ -147,7 +147,7 @@
   "prefix_caching": true,
   "kv_cache_dtype": "fp8",
   "tool_call_parser": "qwen3_xml",
-  "default_thinking": false,
+  "default_thinking": true,
   "default_max_tokens": 16000
  },
  "expected": {

@@ -197,7 +197,7 @@ async def proxy(request: Request, path: str, chat: bool):
         # reasoning_effort (OpenAI style; OpenCode's model variants send it) means "think":
         # none/minimal/off = no thinking, any other level = thinking on. Only Flash's template knows effort
         # levels; for other modes the field is dropped. Priority: explicit enable_thinking > -thinking alias >
-        # reasoning_effort > the mode's default.
+        # reasoning_effort > the mode's default (for a benchmark's key: the run's Terminal-Bench setting).
         effort = body.get("reasoning_effort")
         effort_thinking = None
         if isinstance(effort, str):
@@ -215,7 +215,8 @@ async def proxy(request: Request, path: str, chat: bool):
             elif effort_thinking is not None:
                 ctk["enable_thinking"] = effort_thinking
             else:
-                ctk["enable_thinking"] = bool(s["default_thinking"])
+                kt = hub.bench.key_thinking(who.id)
+                ctk["enable_thinking"] = bool(s["default_thinking"]) if kt is None else kt
         elif thinking is not None:
             ctk["enable_thinking"] = thinking
         if not ctk["enable_thinking"]:

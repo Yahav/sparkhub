@@ -22,7 +22,7 @@ import sys
 import time
 from datetime import datetime
 
-RUNNER_VERSION = "1"
+RUNNER_VERSION = "2"
 OPENCODE_VERSION = "1.18.35"   # npm's latest 1.x; Harbor's opencode agent uses the 1.x CLI
 LMEVAL = "/opt/lmeval/bin/python"
 TASK_CA = "/usr/local/share/sparkhub-ca.crt"   # the hub's CA inside each task image, for opencode (Node)
@@ -170,6 +170,9 @@ def run_tb2(cfg: dict, suite: str, prog: Progress) -> dict:
            "--ak", f"version={OPENCODE_VERSION}", "--ak", f"opencode_config={json.dumps(oc)}",
            "--ae", f"NODE_EXTRA_CA_CERTS={TASK_CA}",
            "-n", str(cfg["n_concurrent"]), "-k", "1", "-o", jobs, "--job-name", job, "-y", "-q"]
+    timeout_x = float(cfg.get("agent_timeout_x") or 1)
+    if timeout_x != 1:                 # longer agent time limits than the tasks' own
+        cmd += ["--agent-timeout-multiplier", str(timeout_x)]
 
     def poll():
         res = tb2_results(os.path.join(jobs, job))
@@ -178,7 +181,7 @@ def run_tb2(cfg: dict, suite: str, prog: Progress) -> dict:
     prog.set(suite=suite, n_done=0, n_total=len(names), detail="building task environments")
     rc = run_child(cmd, os.path.join(out, f"{suite}.log"), poll=poll)
     res = tb2_results(os.path.join(jobs, job))
-    res.update(exit_code=rc, n_tasks=len(names), internet=cfg["internet"])
+    res.update(exit_code=rc, n_tasks=len(names), internet=cfg["internet"], agent_timeout_x=timeout_x)
     if rc != 0 and not res["tasks"]:
         raise RuntimeError(f"harbor exited {rc} without results; see {suite}.log")
     return res

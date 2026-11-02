@@ -22,7 +22,7 @@ from urllib.parse import quote
 
 import httpx
 
-from . import keys as keymod
+from . import keys as keymod, themes
 from .auth import Auth, Session, client_ip, qr_data_uri
 from .bench import ALWAYS as BENCH_ALWAYS, OPTIONAL as BENCH_OPTIONAL, SUITES as BENCH_SUITES, BenchError
 from .custom import CustomError
@@ -218,12 +218,15 @@ def install(app: FastAPI) -> None:
         ctx.setdefault("modes", MODES)
         ctx.update(request=request, s=s, path=request.url.path, oob=name.startswith("_"),
                    status=hub.modes.status(), chat_on=hub.chat_enabled(), nav=nav, role_labels=keymod.ROLE_LABELS,
-                   cfg=hub.cfg, update=hub.updates.available() if s and s.is_admin else None)
+                   cfg=hub.cfg, update=hub.updates.available() if s and s.is_admin else None,
+                   theme=themes.pick(s and s.theme, db.get_setting("theme")), themes=themes.THEMES)
         return templates.TemplateResponse(request, name, ctx)
 
     def login_page(request: Request, name: str, **ctx) -> HTMLResponse:
         token = request.cookies.get(LOGIN_CSRF) or secrets.token_urlsafe(16)
-        resp = templates.TemplateResponse(request, name, dict(request=request, login_csrf=token, s=None, **ctx))
+        theme = themes.pick(None, db.get_setting("theme"))
+        resp = templates.TemplateResponse(request, name, dict(request=request, login_csrf=token, s=None, theme=theme,
+                                                              themes=themes.THEMES, **ctx))
         resp.set_cookie(LOGIN_CSRF, token, httponly=True, secure=cfg.cookie_secure, samesite="strict", path="/")
         return resp
 
@@ -613,6 +616,10 @@ def install(app: FastAPI) -> None:
                     if not lo <= v <= hi:
                         raise ValueError(f"{k} must be between {lo} and {hi}")
                     changed[k] = v
+            if "theme" in form:
+                if form["theme"] not in themes.THEMES:
+                    raise ValueError("unknown theme")
+                changed["theme"] = str(form["theme"])
         except ValueError as e:
             return RedirectResponse(f"/settings?tab=hub&error={str(e)[:200]}", status_code=303)
         for k, v in changed.items():
@@ -708,6 +715,7 @@ def install(app: FastAPI) -> None:
                     compare=b.compare(), suites=BENCH_SUITES, always=BENCH_ALWAYS, optional=BENCH_OPTIONAL,
                     bench_modes=modes, labels={m: hub.presets[m].title for m in modes},
                     estimates={m: b.estimate(m, b.normalize([])) for m in modes},
+                    thinking_defaults={m: bool(hub.presets.settings(m).get("default_thinking")) for m in modes},
                     loaded=hub.modes.loaded, **extra)
 
     @app.get("/bench", response_class=HTMLResponse)
@@ -733,7 +741,8 @@ def install(app: FastAPI) -> None:
                     raise BenchError("give a start date and time")
             suites = [str(v) for v in (await request.form()).getlist("suite")]
             rid = hub.bench.schedule(str(form.get("mode") or ""), suites, form.get("internet") == "on", start_at,
-                                     f"user:{s.username}")
+                                     f"user:{s.username}", thinking=str(form.get("thinking") or "") or None,
+                                     agent_timeout_x=2.0 if form.get("double_time") == "on" else 1.0)
         except BenchError as e:
             return _to("/bench", error=str(e))
         r = hub.bench.row(rid)
@@ -966,6 +975,7 @@ def install(app: FastAPI) -> None:
                          " WHERE id=?", (s.user_id,)))
         me["recovery_left"] = len(json.loads(me.pop("recovery") or "[]"))
         return page(request, "account.html", s, me=me, msg=msg, error=error,
+                    theme_default=themes.pick(None, db.get_setting("theme")),
                     sessions=_sessions("WHERE s.user_id=?", (s.user_id,), s.id), logins=_login_events(s.username))
 
     @app.post("/sessions/{rid}/end")
@@ -979,6 +989,15 @@ def install(app: FastAPI) -> None:
         back = "/users" if form.get("back") == "users" and s.is_admin else "/account"
         return RedirectResponse("/login" if row and row["id"] == s.id else back + "?msg=session+ended",
                                 status_code=303)
+
+    @app.post("/account/theme")
+    async def account_theme(request: Request):
+        s, form = await checked(request)
+        theme = str(form.get("theme") or "")
+        if theme and theme not in themes.THEMES:
+            return RedirectResponse("/account?error=unknown+theme", status_code=303)
+        db.execute("UPDATE users SET theme=? WHERE id=?", (theme or None, s.user_id))
+        return RedirectResponse("/account?msg=theme+saved", status_code=303)
 
     @app.post("/account/password")
     async def account_password(request: Request):

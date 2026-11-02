@@ -6,6 +6,8 @@
     <tr><th>Suites</th><td>{% for k in active.suites %}{% if k in (p.done or []) %}<s>{{ suites[k].label }}</s>{% else %}{{ suites[k].label }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
     <tr><th>Started</th><td>{{ active.started_at|ts }} · ends about {{ active.ends_at|ts("%H:%M") }}</td></tr>
     <tr><th>Agents' internet</th><td>{{ "allowed" if active.internet else "off" }}</td></tr>
+    <tr><th>Terminal-Bench thinking</th><td>{{ active.thinking or "the model's default" }}</td></tr>
+    <tr><th>Agents' time limit</th><td>{% if active.agent_timeout_x > 1 %}×{{ active.agent_timeout_x|int }} the tasks' own{% else %}the tasks' own{% endif %}</td></tr>
   </tbody></table>
   <form method="post" action="/bench/{{ active.id }}/cancel" class="buttons" data-confirm="Cancel benchmark #{{ active.id }}? What finished so far is kept.">
     <input type="hidden" name="csrf" value="{{ s.csrf }}">

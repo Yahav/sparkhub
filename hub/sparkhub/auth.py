@@ -127,6 +127,7 @@ class Session:
     totp_enabled: bool
     remember: bool = False
     must_change_pw: bool = False
+    theme: str | None = None  # the user's dashboard theme; None = the install's default
 
     @property
     def is_admin(self) -> bool:
@@ -176,7 +177,8 @@ class Auth:
         if not token or len(token) > 100:
             return None
         sid = _sha(token)
-        row = self.db.one("SELECT s.*, u.username, u.role, u.totp_enabled, u.disabled, u.must_change_pw FROM sessions s"
+        row = self.db.one("SELECT s.*, u.username, u.role, u.totp_enabled, u.disabled, u.must_change_pw, u.theme"
+                          " FROM sessions s"
                           " JOIN users u ON u.id=s.user_id WHERE s.id=?", (sid,))
         now = time.time()
         if row is None or row["disabled"]:
@@ -188,7 +190,7 @@ class Auth:
         if now - row["last_seen"] > 60:
             self.db.execute("UPDATE sessions SET last_seen=? WHERE id=?", (now, sid))
         return Session(sid, row["user_id"], row["username"], row["role"], row["stage"], row["csrf"],
-                       bool(row["totp_enabled"]), bool(row["remember"]), bool(row["must_change_pw"]))
+                       bool(row["totp_enabled"]), bool(row["remember"]), bool(row["must_change_pw"]), row["theme"])
 
     def session_principal(self, request: Request) -> Principal | None:
         s = self.session(request)

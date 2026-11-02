@@ -8,6 +8,8 @@
   <tr><th>Model</th><td>{{ r.mode }} · <code>{{ r.fingerprint }}</code></td></tr>
   <tr><th>Time</th><td>{{ (r.started_at or r.start_at)|ts }}{% if r.finished_at and r.started_at %} · {{ (r.finished_at - r.started_at)|span }}{% endif %}</td></tr>
   <tr><th>Agents' internet</th><td>{{ "allowed" if r.internet else "off" }}</td></tr>
+  <tr><th>Terminal-Bench thinking</th><td>{{ r.thinking or "the model's default" }}</td></tr>
+  <tr><th>Agents' time limit</th><td>{% if r.agent_timeout_x > 1 %}×{{ r.agent_timeout_x|int }} the tasks' own{% else %}the tasks' own{% endif %}</td></tr>
   <tr><th>Started by</th><td>{{ r.created_by|replace("user:", "") }}</td></tr>
   <tr><th>Summary</th><td>{{ summary }}</td></tr>
 </tbody></table>

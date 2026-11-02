@@ -21,6 +21,8 @@ between a fast model and a stronger one from the dashboard, and keeps everything
 - **Benchmarks** compare any mode the same way every time: speed, Terminal-Bench 2.0, knowledge and reasoning tests.
 - **Operations included.** Grafana dashboards with alerts to your phone (ntfy), Docker UI (Arcane), web chat
   (chat-ui), nightly backups, a watchdog that reloads a crashed model.
+- **Themes.** 14 dashboard themes with the colors of popular editor themes (Dracula At Night by default, One Dark
+  Pro, Monokai Night, Cobalt2, Aura and more). Each user picks their own.
 - **Secure by default.** Password plus authenticator-app sign-in, TLS everywhere, and nothing listening beyond
   what you choose: the LAN, your tailnet, or your own domain.
 

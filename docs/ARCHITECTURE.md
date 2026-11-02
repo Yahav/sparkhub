@@ -85,6 +85,9 @@ Custom recipe can be compared with the other two. Code:
   removed after. It drives Docker through the socket (Harbor builds one container per task) and reaches the model
   through nginx with a key made for the run and revoked after it. Without "internet", the agents reach only the hub
   and package registries (apt, PyPI, npm, Go, crates.io, Maven), through Harbor's egress allowlist.
+- **Agent settings per run:** Terminal-Bench thinking (on, off, or the mode's default, fixed when the run starts;
+  the gateway makes it the run key's default, so the lm-eval suites, which say what they want, keep theirs) and,
+  optionally, double the tasks' agent time limits. Compare shows the newest run per model and settings.
 - **Stored:** numbers in the `bench_runs` table; logs and per-task files in `data/bench/runs/<id>/` for 30 days.
   Test data: `data/bench/tb2` (Terminal-Bench at a pinned commit), `data/bench/hf` and `nltk` (lm-eval datasets).
 
@@ -151,6 +154,15 @@ docker exec -it sparkhub-hub sparkhub-admin oidc add-client|list|remove
 docker exec -it sparkhub-hub sparkhub-admin chat on|off|status
 docker exec -it sparkhub-hub sparkhub-admin backup
 ```
+
+### Dashboard themes
+
+All dashboard colors are CSS tokens in `hub/sparkhub/static/app.css`: `:root` holds the base theme, Violet, and
+each other theme is one `:root[data-theme=<name>]` block that overrides them. The colors come from the themes'
+published VS Code packages, and each block names its source and license. A user's choice is stored in `users.theme`;
+users who have not picked one get the install default (setting `theme`, Settings → Hub; Dracula At Night unless
+an admin changes it). To add a theme, add a block
+and an entry in `hub/sparkhub/themes.py`; `tests/test_themes.py` checks that the two match.
 
 ## API in brief
 

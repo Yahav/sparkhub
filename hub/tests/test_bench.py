@@ -147,3 +147,35 @@ def test_estimate_and_normalize(bhub):
     h = b.headline({"suites": {"tb2-full": {"solved": 30, "n_tasks": 53, "tasks": {
         t: {"reward": 1.0} for t in benchmod.TB2_QUICK[:10]}}}})
     assert h["tb2_full"] == (30, 53) and h["tb2_quick"] == (10, 15)
+
+
+def test_agent_thinking_and_time_limit(bhub):
+    """Terminal-Bench thinking per run: the gateway makes it the run key's default (explicit requests keep theirs);
+    "the model's default" is fixed at the start; double time reaches Harbor; settings split the comparison."""
+    c, _ = enrolled_client(bhub)
+    page = c.get("/bench").text
+    assert '<select name="thinking">' in page and "Fast off, Quality on" in page
+    assert "error=thinking%20is%20on" in start(c, thinking="maybe")
+    start(c, thinking="on", double_time="on")
+    r = wait_run(bhub, 1, ("running",))
+    assert r["thinking"] == "on" and r["agent_timeout_x"] == 2.0
+    deadline = time.time() + 30
+    while "sparkhub-bench" not in bhub.runtime.bodies and time.time() < deadline:
+        time.sleep(0.1)
+    env = dict(e.split("=", 1) for e in bhub.runtime.bodies["sparkhub-bench"]["Env"])
+    assert json.loads(env["BENCH_CONFIG"])["agent_timeout_x"] == 2.0
+    seen = bhub.runtime.states["fast"].bodies
+    with bhub.client(env["OPENAI_API_KEY"]) as k:                      # Fast's own default is off
+        assert k.post("/v1/chat/completions", json=chat("fast")).status_code == 200
+        assert seen[-1]["chat_template_kwargs"]["enable_thinking"] is True
+        k.post("/v1/chat/completions", json=chat("fast", chat_template_kwargs={"enable_thinking": False}))
+        assert seen[-1]["chat_template_kwargs"]["enable_thinking"] is False
+    assert "Terminal-Bench thinking</th><td>on" in c.get("/ui/bench").text
+    bhub.runtime.bench_release.set()
+    assert wait_run(bhub, 1, ("done", "failed"))["status"] == "done"
+    with bhub.client(bhub.admin_key) as k:                             # other keys: the mode's default again
+        k.post("/v1/chat/completions", json=chat("fast"))
+        assert seen[-1]["chat_template_kwargs"]["enable_thinking"] is False
+    rid = bhub.hub.bench.schedule("fast", [], False, None, "user:admin")    # the model's default, fixed at start
+    assert wait_run(bhub, rid, ("done", "failed"))["thinking"] == "off"
+    assert [(x["id"], x["thinking"]) for x in bhub.hub.bench.compare()] == [(2, "off"), (1, "on")]

@@ -30,6 +30,15 @@
   </fieldset>
   <label class="row"><span>Agents may use the internet</span><input type="checkbox" name="internet">
     <small class="muted">Off: Terminal-Bench agents reach this hub and the package registries (apt, PyPI, npm, Go, crates.io, Maven) to install tools, but no other site, so they can't look up solutions. Results with and without internet are not compared with each other.</small></label>
+  <label class="row"><span>Terminal-Bench thinking</span>
+    <select name="thinking">
+      <option value="">The model's default ({% for m in bench_modes %}{{ labels[m] }} {{ "on" if thinking_defaults[m] else "off" }}{% if not loop.last %}, {% endif %}{% endfor %})</option>
+      <option value="on">On</option>
+      <option value="off">Off</option>
+    </select>
+    <small class="muted">Whether the agents think before each step. The default is what clients get when they don't ask (Settings → Generative Models). Knowledge and BBH always think; "BBH, thinking off" never does. Results with different settings are not compared with each other.</small></label>
+  <label class="row"><span>Double the agents' time limit</span><input type="checkbox" name="double_time">
+    <small class="muted">Each Terminal-Bench task has its own time limit (most 15 minutes, a few up to 2 hours). Doubled, a slow model can finish what it would otherwise run out of time on: the gap to a normal run shows how many failures are "too slow" rather than "can't". Not comparable with published Terminal-Bench scores or normal runs.</small></label>
   <fieldset class="row"><legend>Start</legend>
     <label class="check"><input type="radio" name="when" value="now" checked> now</label>
     <label class="check"><input type="radio" name="when" value="at"> at <input type="datetime-local" name="at" aria-label="Start date and time"></label>
@@ -42,11 +51,11 @@
 <h2>Compare</h2>
 {% if compare %}
 <div class="scroll"><table>
-<thead><tr><th>Model</th><th>Run</th><th>Internet</th><th>Single stream</th><th>Per stream at 4</th><th>First token (2k / 16k)</th><th>Terminal-Bench 15</th><th>Terminal-Bench 53</th><th>Knowledge</th><th>BBH</th><th>BBH no-think</th></tr></thead>
+<thead><tr><th>Model</th><th>Run</th><th>Agents</th><th>Single stream</th><th>Per stream at 4</th><th>First token (2k / 16k)</th><th>Terminal-Bench 15</th><th>Terminal-Bench 53</th><th>Knowledge</th><th>BBH</th><th>BBH no-think</th></tr></thead>
 <tbody>{% for r in compare %}{% set h = r.headline %}
 <tr><td>{{ r.model_label }}<br><small class="muted">{{ r.mode }} · {{ r.fingerprint }}</small></td>
 <td><a href="/bench/{{ r.id }}">#{{ r.id }}</a><br><small class="muted">{{ r.finished_at|ts }}</small></td>
-<td>{{ "on" if r.internet else "off" }}</td>
+<td><small>internet {{ "on" if r.internet else "off" }}<br>thinking {{ r.thinking or "–" }}{% if r.agent_timeout_x > 1 %}<br>time ×{{ r.agent_timeout_x|int }}{% endif %}</small></td>
 <td>{{ h.single_tps or "–" }}{% if h.single_tps %} tok/s{% endif %}</td>
 <td>{{ h.per_stream_tps_4 or "–" }}{% if h.per_stream_tps_4 %} tok/s{% endif %}</td>
 <td>{% if h.ttft_2k_s is not none %}{{ "%.2f"|format(h.ttft_2k_s) }} / {{ "%.2f"|format(h.ttft_16k_s or 0) }} s{% else %}–{% endif %}</td>

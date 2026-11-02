@@ -73,6 +73,9 @@
   {% for k, label in [("activity_window_s", "A client counts as active for (s) after its last request"), ("drain_quiet_s", "Drain: switch after this many quiet seconds"), ("drain_timeout_s", "Drain: give up after (s)"), ("key_max_concurrency", "Concurrent requests per API key (default)"), ("queue_timeout_s", "Max wait for a key's slot (s)"), ("load_timeout_s", "Model load timeout (s)"), ("activity_retention_days", "Keep the request log (days)")] %}
   <label class="row"><span>{{ label }}</span><input name="{{ k }}" value="{{ hub_settings[k] }}" inputmode="numeric" size="8"></label>
   {% endfor %}
+  <label class="row"><span>Dashboard theme for users who did not pick one (each user can choose on the Account page)</span><select name="theme" data-preview>
+    {% for name, (label, color) in themes.items() %}<option value="{{ name }}"{% if hub_settings.theme == name %} selected{% endif %} data-color="{{ color }}">{{ label }}</option>{% endfor %}
+  </select></label>
   <div class="buttons"><button type="submit">Save hub settings</button></div>
 </form>
 </section>
